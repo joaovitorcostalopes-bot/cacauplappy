@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flappy Cacau — Em busca do Churu!</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="brand">
+        <span class="brand-paw" aria-hidden="true">🐾</span>
+        <div>
+          <h1>Flappy Cacau</h1>
+          <p class="subtitle">A persa voadora em busca do Churu perfeito</p>
+        </div>
+      </div>
+
+      <div class="top-stats">
+        <div class="stat-pill" title="Seu melhor recorde">
+          <span class="stat-icon">🏆</span>
+          <span class="stat-label">Recorde</span>
+          <strong id="hud-best">0</strong>
+        </div>
+        <div class="stat-pill churu-pill" title="Total de Churus comidos pela Cacau">
+          <span class="stat-icon">🧡</span>
+          <span class="stat-label">Churus</span>
+          <strong id="hud-total-churus">0</strong>
+        </div>
+      </div>
+
+      <div class="top-controls">
+        <button id="btn-leaderboard" class="icon-btn leaderboard-btn" type="button" title="Abrir Ranking dos Amigos" aria-label="Ranking">
+          🏆 <span>Ranking</span>
+        </button>
+        <button id="btn-sfx" class="icon-btn" type="button" title="Ativar/Desativar efeitos sonoros (M)" aria-label="Efeitos sonoros">
+          🔊 <span>Sons</span>
+        </button>
+        <button id="btn-music" class="icon-btn" type="button" title="Ativar/Desativar música de fundo" aria-label="Música">
+          🎵 <span>Música</span>
+        </button>
+        <button id="btn-pause" class="icon-btn" type="button" title="Pausar jogo (P ou Esc)" aria-label="Pausar">
+          ⏸️ <span>Pausar</span>
+        </button>
+        <button id="btn-fullscreen" class="icon-btn" type="button" title="Tela cheia (F)" aria-label="Tela cheia">
+          ⛶ <span>Tela cheia</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="stage-wrapper" id="stage-wrapper">
+      <canvas id="game-canvas" width="920" height="560" aria-label="Área do jogo Flappy Cacau"></canvas>
+
+      <!-- Menu Inicial -->
+      <section id="overlay-menu" class="overlay visible" aria-label="Menu inicial">
+        <div class="panel menu-panel">
+          <div class="title-badge">✨ EDIÇÃO ESPECIAL DA CACAU ✨</div>
+          <h2 class="game-logo">Flappy Cacau</h2>
+          <p class="menu-tagline">Desvie dos arranhadores e colete <strong>Churus</strong> para ativar a <em>Febre do Churu</em> (escudo de pelinho + pontos em dobro)!</p>
+
+          <div class="skin-section">
+            <div class="skin-header">Escolha o visual da Cacau:</div>
+            <div class="skin-grid" id="skin-grid" role="radiogroup" aria-label="Visual da Cacau">
+              <button type="button" class="skin-card active" data-skin="ilustrada" aria-checked="true">
+                <canvas class="skin-preview" width="76" height="62" data-preview="ilustrada"></canvas>
+                <span class="skin-name">Cacau Clássica</span>
+                <span class="skin-tag">Ilustrada</span>
+              </button>
+              <button type="button" class="skin-card" data-skin="borboletinha" aria-checked="false">
+                <canvas class="skin-preview" width="76" height="62" data-preview="borboletinha"></canvas>
+                <span class="skin-name">Borboletinha</span>
+                <span class="skin-tag">Adesivinhos</span>
+              </button>
+              <button type="button" class="skin-card" data-skin="foto" aria-checked="false">
+                <img class="skin-photo-preview" src="assets/cacau_photo.png" alt="Foto da Cacau" />
+                <span class="skin-name">Foto Real</span>
+                <span class="skin-tag">Cacauzinha</span>
+              </button>
+              <button type="button" class="skin-card" data-skin="foto_borboleta" aria-checked="false">
+                <img class="skin-photo-preview" src="assets/cacau_butterfly_photo.png" alt="Foto da Cacau com borboletinhas" />
+                <span class="skin-name">Foto Diva</span>
+                <span class="skin-tag">Com borboleta</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="menu-actions">
+            <button id="btn-start" class="primary-btn" type="button">
+              🐾 Jogar Agora
+            </button>
+            <button id="btn-menu-leaderboard" class="secondary-btn" type="button">
+              🏆 Ranking
+            </button>
+          </div>
+
+          <div class="pro-tip">
+            💡 <strong>Dica:</strong> Persas são 60% pelinho fofo — a área de colisão é menor que o pelo!
+          </div>
+        </div>
+      </section>
+
+      <!-- Pausa -->
+      <section id="overlay-pause" class="overlay" aria-label="Jogo pausado">
+        <div class="panel compact-panel">
+          <h2>😴 Pausa pro Cochilo</h2>
+          <p>A Cacau está lambendo a patinha esperando você voltar.</p>
+          <div class="btn-row">
+            <button id="btn-resume" class="primary-btn" type="button">▶️ Continuar</button>
+            <button id="btn-pause-menu" class="secondary-btn" type="button">🏠 Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Game Over -->
+      <section id="overlay-gameover" class="overlay" aria-label="Fim de jogo">
+        <div class="panel gameover-panel">
+          <div class="gameover-header">
+            <img id="gameover-avatar" class="gameover-avatar" src="assets/cacau_photo.png" alt="Cacau" />
+            <div>
+              <div id="new-record-badge" class="new-record-badge hidden">🎉 NOVO RECORDE!</div>
+              <h2 id="gameover-title">Miau! Fim da Rodada</h2>
+              <p id="gameover-quote" class="gameover-quote">"Cadê meu Churu?!"</p>
+            </div>
+          </div>
+
+          <div class="score-board">
+            <div class="score-box">
+              <span class="score-box-label">Pontuação</span>
+              <strong id="go-score">0</strong>
+            </div>
+            <div class="score-box">
+              <span class="score-box-label">Recorde</span>
+              <strong id="go-best">0</strong>
+            </div>
+            <div class="score-box churu-box">
+              <span class="score-box-label">Churus</span>
+              <strong id="go-churus">0</strong>
+            </div>
+            <div class="score-box medal-box">
+              <span class="score-box-label">Medalha</span>
+              <strong id="go-medal">—</strong>
+            </div>
+          </div>
+
+          <form id="lb-submit-form" class="lb-submit-form" autocomplete="off">
+            <input
+              id="lb-name-input"
+              class="lb-name-input"
+              type="text"
+              maxlength="18"
+              placeholder="Seu apelido para o ranking..."
+              aria-label="Seu apelido para o ranking"
+            />
+            <button id="btn-submit-score" class="submit-score-btn" type="submit">
+              🚀 Salvar no Ranking
+            </button>
+          </form>
+          <p id="lb-submit-status" class="lb-submit-status"></p>
+
+          <div class="btn-row">
+            <button id="btn-restart" class="primary-btn" type="button">🔄 Jogar de Novo</button>
+            <button id="btn-go-leaderboard" class="secondary-btn" type="button">🏆 Ranking</button>
+            <button id="btn-change-skin" class="secondary-btn" type="button">✨ Skins</button>
+          </div>
+          <p class="shortcut-hint">Pressione <kbd>Espaço</kbd> ou <kbd>R</kbd> para tentar de novo rapidinho</p>
+        </div>
+      </section>
+
+      <!-- Leaderboard / Ranking dos Amigos -->
+      <section id="overlay-leaderboard" class="overlay" aria-label="Ranking dos Amigos">
+        <div class="panel leaderboard-panel">
+          <div class="lb-header">
+            <div>
+              <h2>🏆 Ranking dos Amigos</h2>
+              <p class="lb-subtitle">Melhor pontuação de cada jogador</p>
+            </div>
+            <span id="lb-mode-badge" class="lb-mode-badge local">💻 Local</span>
+          </div>
+
+          <div class="lb-list-wrap">
+            <ul id="lb-list" class="lb-list" aria-live="polite">
+              <li class="lb-empty">Carregando ranking...</li>
+            </ul>
+          </div>
+
+          <div class="btn-row">
+            <button id="btn-lb-refresh" class="secondary-btn" type="button">🔄 Atualizar</button>
+            <button id="btn-lb-close" class="primary-btn" type="button">🐾 Voltar</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="controls-bar">
+      <span><kbd>Espaço</kbd> / <kbd>↑</kbd> / <kbd>W</kbd> / <strong>Clique</strong> Voar</span>
+      <span><kbd>P</kbd> / <kbd>Esc</kbd> Pausar</span>
+      <span><kbd>M</kbd> Silenciar</span>
+      <span><kbd>F</kbd> Tela cheia</span>
+      <span><kbd>R</kbd> Reiniciar</span>
+    </footer>
+  </div>
+
+  <script src="audio.js"></script>
+  <script src="art.js"></script>
+  <script src="leaderboard.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
